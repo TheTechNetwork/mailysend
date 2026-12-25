@@ -163,6 +163,10 @@ describe('emails', () => {
   // for `from 'mailysend/compat'` without installing the renderer gets an error
   // object naming the package, not an exception through code with no try/catch.
   it('reports a missing @react-email/render as an error rather than a throw', async () => {
+    // pnpm's auto-install-peers installs the optional peer, so simulate its absence.
+    vi.doMock('@react-email/render', () => {
+      throw new Error("Cannot find package '@react-email/render'")
+    })
     const c = compat([])
     const result = await c.resend.emails.send({
       from: 'a@example.com',
@@ -174,6 +178,7 @@ describe('emails', () => {
     expect(result.data).toBeNull()
     expect(result.error?.message).toContain('@react-email/render')
     expect(c.calls()).toBe(0)
+    vi.doUnmock('@react-email/render')
   })
 })
 
