@@ -320,9 +320,9 @@ function DomainDetail() {
       />
 
       {/*
-        A send that failed permanently is otherwise invisible until somebody
-        reads a log — including "this domain is bound to a transport you have
-        not configured", whose whole point is that a setting has to change.
+        A current send failure is otherwise invisible until somebody reads a
+        log — including "this domain is bound to a transport you have not
+        configured", whose whole point is that a setting has to change.
       */}
       {domain.last_send_error ? (
         <Callout variant="warn" title="The last send from this domain failed">
@@ -595,6 +595,27 @@ function DomainDetail() {
               checked={domain.click_tracking}
               aria-label="Click tracking"
               onCheckedChange={(checked) => update.mutate({ click_tracking: checked })}
+            />
+          </div>
+
+          <HairlineRule soft />
+
+          <div className="flex items-start justify-between gap-6">
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-medium">
+                Unsubscribe headers on individual mail
+              </div>
+              <p className="m-0 mt-1 max-w-[70ch] text-[13.5px] text-muted">
+                Adds List-Unsubscribe headers to non-broadcast messages. Mail clients can label
+                those messages as mailing-list mail and show their own unsubscribe button, so leave
+                this off for transactional email such as verification codes and invitations.
+                Broadcasts always include their own unsubscribe path.
+              </p>
+            </div>
+            <Switch
+              checked={domain.unsubscribe_headers}
+              aria-label="Unsubscribe headers on individual mail"
+              onCheckedChange={(checked) => update.mutate({ unsubscribe_headers: checked })}
             />
           </div>
 

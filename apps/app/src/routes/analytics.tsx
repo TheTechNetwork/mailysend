@@ -96,14 +96,24 @@ const TEMPLATE_ROWS = [
   { label: 'tpl_winback', value: '97.4% · 1.8s', intent: 'muted' as const },
 ]
 
+/**
+ * Flags as the CLI spells them: `--status` narrows to delivery states,
+ * `--from`/`--to` bound the window, `--output` names the file, and the formats
+ * are the two the export job can write.
+ *
+ * What is exported is the message log — the same rows, through the same filter
+ * compiler, as the page above. This block used to end with an `alerts add`
+ * invocation; there was no such command, no route behind it and no evaluator,
+ * so it has gone rather than been rephrased.
+ */
 const EXPORT_LINES: TerminalLine[] = [
-  { kind: 'command', text: 'mailysend export --range 30d --to r2://acme-mail/events' },
-  { kind: 'comment', text: 'writing  412,908 events · parquet · 41 MB' },
-  { kind: 'success', text: '✓ done   r2://acme-mail/events/2026-09/*.parquet' },
-  { kind: 'output', text: '' },
-  { kind: 'command', text: 'mailysend alerts add \\' },
-  { kind: 'output', text: '    --metric complaint_rate --above 0.08% --notify slack' },
-  { kind: 'success', text: '✓ alert  al_3Vd created' },
+  {
+    kind: 'command',
+    text: 'mailysend export --status bounced,complained --from 2026-08-13 \\',
+  },
+  { kind: 'output', text: '    --format ndjson -o events.ndjson' },
+  { kind: 'comment', text: 'preparing  message log · ndjson' },
+  { kind: 'success', text: '✓ done   events.ndjson — 412,908 rows' },
 ]
 
 const filterChip = (label: string, active = false) => (
@@ -329,7 +339,7 @@ function AnalyticsPage() {
             <SectionHeader
               eyebrow="RAW DATA"
               title="Your events, your warehouse."
-              lede="Charts are the summary; the events are the truth. Every event is queryable over the API, streamable to a webhook, and exportable to object storage on a schedule — so analytics never becomes a reason you can’t leave."
+              lede="Charts are the summary; the events are the truth. Every event is queryable over the API, streamable to a webhook, and exportable to CSV or NDJSON from the CLI — so analytics never becomes a reason you can’t leave."
             />
             <a
               href="/docs#analytics"
@@ -340,7 +350,7 @@ function AnalyticsPage() {
           </div>
           <Terminal
             lines={EXPORT_LINES}
-            caption="EXPORT &amp; ALERTS"
+            caption="EXPORT"
             copyable
             className="min-w-0 rounded-card"
           />

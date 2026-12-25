@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { ApiClientError, type Environment } from './api-client.ts'
+import { ApiClientError, DEMO_CODE, type Environment } from './api-client.ts'
 
 /**
  * Query keys.
@@ -49,7 +49,7 @@ export const qk = {
 
   webhooks: (env: Environment) => [env, 'webhooks'] as const,
   webhook: (env: Environment, id: string) => [env, 'webhook', id] as const,
-  webhookAttempts: (env: Environment, id: string) => [env, 'webhook', id, 'attempts'] as const,
+  webhookDeliveries: (env: Environment, id: string) => [env, 'webhook', id, 'deliveries'] as const,
 
   suppressions: (env: Environment, filters: Record<string, unknown> = {}) =>
     [env, 'suppressions', filters] as const,
@@ -96,10 +96,19 @@ export const qk = {
 /**
  * Retrying a 401 or a 422 just delays the error message by two seconds and
  * three requests. Only the transient classes are worth a second attempt.
+ *
+ * Status 0 is one of them, and was the one class that never got retried: it
+ * means no response arrived at all — a dropped connection, a tunnel being
+ * re-established, a sleeping laptop's first request after it wakes. That is the
+ * most transient failure there is, and it was the only one the dashboard turned
+ * straight into an error panel. A `TypeError` from `fetch` is the same event
+ * seen from the other side and already retried by the fallthrough below.
  */
 const shouldRetry = (failureCount: number, error: unknown): boolean => {
   if (failureCount >= 2) return false
-  if (error instanceof ApiClientError) return error.status >= 500 || error.status === 429
+  if (error instanceof ApiClientError) {
+    return error.status === 0 || error.status >= 500 || error.status === 429
+  }
   return true
 }
 
@@ -126,7 +135,11 @@ export const errorMessage = (error: unknown): string => {
     // still more use than a shrug: a reader who is told "502" knows to try
     // again and a reader told "Something went wrong" does not.
     const detail = error.body?.message
-    if (detail) return error.code ? `${detail} (${error.code})` : detail
+    // The code in parentheses is for a failure somebody might have to report.
+    // The demo's refusal is the product working as designed, and appending
+    // `(demo_read_only)` to a finished English sentence only makes it look
+    // like something broke.
+    if (detail) return error.code && error.code !== DEMO_CODE ? `${detail} (${error.code})` : detail
     if (error.status === 0 || error.status >= 500) {
       return `The server did not complete that request (${error.status || 'no response'}). Nothing was changed — try again.`
     }
