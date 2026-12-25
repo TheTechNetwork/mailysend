@@ -94,6 +94,8 @@ export const Domain = z.object({
    */
   open_tracking: z.boolean().default(false),
   click_tracking: z.boolean().default(false),
+  /** Adds List-Unsubscribe headers to individual, non-broadcast sends. */
+  unsubscribe_headers: z.boolean().default(false),
   custom_return_path: z.string().default('cf-bounce'),
   /** The DKIM selector the DNS records were minted for; `ms1` unless overridden. */
   dkim_selector: z.string().optional(),
@@ -138,11 +140,11 @@ export const Domain = z.object({
     })
     .optional(),
   /**
-   * The most recent permanent send failure for this domain, if there is one.
+   * The latest completed send outcome when it is a permanent failure.
    *
-   * Surfaced here because the setting that fixes it is on this page — a domain
-   * bound to a transport the workspace has not configured fails every send, and
-   * says so nowhere a person would look.
+   * A later accepted send clears this diagnostic: the domain page must not
+   * continue to warn about an old configuration failure after the issue was
+   * fixed.
    */
   last_send_error: z
     .object({
@@ -194,6 +196,7 @@ export const CreateDomainRequest = z.object({
 export const UpdateDomainRequest = z.object({
   open_tracking: z.boolean().optional(),
   click_tracking: z.boolean().optional(),
+  unsubscribe_headers: z.boolean().optional(),
   tls: z.enum(['opportunistic', 'enforced']).optional(),
 })
 
@@ -566,6 +569,23 @@ export const CreateSuppressionRequest = z.object({
   email: emailAddress,
   reason: SuppressionReason.default('manual'),
   /** Soft-bounce suppressions expire; hard bounces do not. */
+  expires_at: IsoDate.optional(),
+})
+
+/**
+ * A list imported from somewhere else, all at once.
+ *
+ * An entry is either a bare address, which takes the request's `reason` and
+ * `expires_at`, or a full `CreateSuppressionRequest` that carries its own — an
+ * export from another ESP knows why it suppressed each address, and flattening
+ * all of them to `manual` throws that away.
+ */
+export const BulkSuppressionRequest = z.object({
+  emails: z
+    .array(z.union([emailAddress, CreateSuppressionRequest]))
+    .min(1)
+    .max(1000),
+  reason: SuppressionReason.default('manual'),
   expires_at: IsoDate.optional(),
 })
 

@@ -90,6 +90,14 @@ const verify = async (id: string) => {
   }
 }
 
+const detail = async (id: string) => {
+  const res = await h.fetch(`/v1/domains/${id}`, { cookie })
+  expect(res.status).toBe(200)
+  return (await res.json()) as {
+    last_send_error?: { email_id: string; error: string; at: string } | null
+  }
+}
+
 describe('a lookup that did not happen', () => {
   it('reads as error, never as the status the row happened to be carrying', async () => {
     const id = await domainWith('acme.dev', [
@@ -145,6 +153,50 @@ describe('a lookup that did not happen', () => {
       .bind(id)
       .first<{ status: string; last_verified_at: string | null }>()
     expect(row?.status).not.toBe('verified')
+  })
+})
+
+describe('the current send failure diagnostic', () => {
+  /**
+   * The ids here sort the way real ones do, which the assertion depends on: a
+   * message id is a ULID, so lexical order *is* chronological order, and the
+   * query reads the latest outcome by walking (workspace_id, domain_id, id)
+   * backwards rather than by sorting on `created_at`. Ids that sorted the other
+   * way round would be testing data this instance cannot produce.
+   */
+  it('clears an old failure when a later send from the domain succeeds', async () => {
+    const domainId = await domainWith('outcome.dev', [])
+    const failedAt = '2026-09-14T01:00:00.000Z'
+    const sentAt = '2026-09-14T01:05:00.000Z'
+
+    await h.sql
+      .prepare(
+        `INSERT INTO messages
+           (id, workspace_id, domain_id, from_address, to_addresses, subject, status, state_rank,
+            environment, error_message, created_at)
+         VALUES (?, 'ws_default', ?, 'info@outcome.dev', '["recipient@example.com"]', 'Failed',
+                 'failed', 96, 'live', 'permanent: Cloudflare is not configured', ?)`,
+      )
+      .bind('em_1_OLD_FAILURE', domainId, failedAt)
+      .run()
+
+    expect((await detail(domainId)).last_send_error).toMatchObject({
+      email_id: 'em_1_OLD_FAILURE',
+      error: 'permanent: Cloudflare is not configured',
+    })
+
+    await h.sql
+      .prepare(
+        `INSERT INTO messages
+           (id, workspace_id, domain_id, from_address, to_addresses, subject, status, state_rank,
+            environment, created_at)
+         VALUES (?, 'ws_default', ?, 'info@outcome.dev', '["recipient@example.com"]', 'Succeeded',
+                 'sent', 30, 'live', ?)`,
+      )
+      .bind('em_2_NEW_SUCCESS', domainId, sentAt)
+      .run()
+
+    expect((await detail(domainId)).last_send_error).toBeNull()
   })
 })
 
@@ -223,17 +275,17 @@ describe('matchers that used to pass on strings they had not matched', () => {
 })
 
 /**
- * Tracking is off unless somebody asked for it.
+ * Recipient-visible send options are off unless somebody asked for them.
  *
  * Both switches change the message in a way the recipient can see — a pixel
  * their client fetches from us, and links that resolve through our redirector
  * — and both used to be on from the moment a domain was created. That is a
- * default nobody consented to, so it is now asserted in three places at once:
- * the response body, the row the INSERT actually wrote, and the column default
- * the INSERT relies on.
+ * default nobody consented to, so they are now asserted in three places at
+ * once: the response body, the row the INSERT actually wrote, and the column
+ * defaults the INSERT relies on.
  */
 describe('what a new domain starts with', () => {
-  it('creates a domain with neither tracking switch on', async () => {
+  it('creates a domain with no recipient-visible send options on', async () => {
     const created = await h.fetch('/v1/domains', {
       method: 'POST',
       cookie,
@@ -244,18 +296,23 @@ describe('what a new domain starts with', () => {
       id: string
       open_tracking: boolean
       click_tracking: boolean
+      unsubscribe_headers: boolean
     }
     expect(body.open_tracking).toBe(false)
     expect(body.click_tracking).toBe(false)
+    expect(body.unsubscribe_headers).toBe(false)
 
     // The response is a literal; this is the row, which is what the send path
     // reads. The two disagreeing is exactly the bug this guards.
     const row = await h.sql
-      .prepare('SELECT open_tracking, click_tracking FROM domains WHERE id = ?')
+      .prepare(
+        'SELECT open_tracking, click_tracking, unsubscribe_headers FROM domains WHERE id = ?',
+      )
       .bind(body.id)
-      .first<{ open_tracking: number; click_tracking: number }>()
+      .first<{ open_tracking: number; click_tracking: number; unsubscribe_headers: number }>()
     expect(row?.open_tracking).toBe(0)
     expect(row?.click_tracking).toBe(0)
+    expect(row?.unsubscribe_headers).toBe(0)
   })
 
   it('takes the column default, not a value the INSERT names', async () => {
@@ -272,11 +329,39 @@ describe('what a new domain starts with', () => {
       .bind(new Date().toISOString(), new Date().toISOString())
       .run()
     const row = await h.sql
-      .prepare('SELECT open_tracking, click_tracking FROM domains WHERE id = ?')
+      .prepare(
+        'SELECT open_tracking, click_tracking, unsubscribe_headers FROM domains WHERE id = ?',
+      )
       .bind('dom_default')
-      .first<{ open_tracking: number; click_tracking: number }>()
+      .first<{ open_tracking: number; click_tracking: number; unsubscribe_headers: number }>()
     expect(row?.open_tracking).toBe(0)
     expect(row?.click_tracking).toBe(0)
+    expect(row?.unsubscribe_headers).toBe(0)
+  })
+
+  it('allows a sender to opt individual mail into unsubscribe headers', async () => {
+    const created = await h.fetch('/v1/domains', {
+      method: 'POST',
+      cookie,
+      body: JSON.stringify({ name: 'headers.dev' }),
+    })
+    const { id } = (await created.json()) as { id: string }
+
+    const updated = await h.fetch(`/v1/domains/${id}`, {
+      method: 'PATCH',
+      cookie,
+      body: JSON.stringify({ unsubscribe_headers: true }),
+    })
+    expect(updated.status).toBe(200)
+    expect((await updated.json()) as { unsubscribe_headers: boolean }).toMatchObject({
+      unsubscribe_headers: true,
+    })
+
+    const row = await h.sql
+      .prepare('SELECT unsubscribe_headers FROM domains WHERE id = ?')
+      .bind(id)
+      .first<{ unsubscribe_headers: number }>()
+    expect(row?.unsubscribe_headers).toBe(1)
   })
 })
 
