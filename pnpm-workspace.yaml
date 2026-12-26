@@ -10,3 +10,8 @@ onlyBuiltDependencies:
   - "esbuild"
   - "sharp"
   - "workerd"
+
+overrides:
+  'color': npm:@unabandoned/color@^5.2.0
+  'color-convert': npm:@unabandoned/color-convert@^3.3.0
+  'color-string': npm:@unabandoned/color-string@^2.3.0
