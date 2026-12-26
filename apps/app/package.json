@@ -32,8 +32,8 @@
     "@scalar/hono-api-reference": "^0.12.1",
     "@simplewebauthn/browser": "^14.0.0",
     "@tanstack/react-query": "^5.102.8",
-    "@tanstack/react-router": "^1.170.33",
-    "@tanstack/react-start": "^1.168.50",
+    "@tanstack/react-router": "^1.170.42",
+    "@tanstack/react-start": "^1.168.61",
     "hono": "^4.13.7",
     "lucide-react": "^1.43.0",
     "postal-mime": "^3.0.0",
@@ -54,7 +54,7 @@
     "jsdom": "^28.1.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.20.6",
-    "vite": "^8.2.2",
+    "vite": "^8.4.6",
     "wrangler": "^4.130.0"
   }
 }
