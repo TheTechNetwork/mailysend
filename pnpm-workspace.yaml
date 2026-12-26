@@ -12,6 +12,14 @@ onlyBuiltDependencies:
   - "workerd"
 
 overrides:
+  'debug': npm:@unabandoned/debug@^5.0.0
+  'mime-types': npm:@unabandoned/mime-types@^4.0.0
   'color': npm:@unabandoned/color@^5.2.0
   'color-convert': npm:@unabandoned/color-convert@^3.3.0
   'color-string': npm:@unabandoned/color-string@^2.3.0
+
+# Our own packages, pinned to exact versions, so pnpm's one-day wait doesn't hold them back.
+minimumReleaseAgeExclude:
+  - '@unabandoned/color-convert@3.3.0'
+  - '@unabandoned/debug@5.0.0'
+  - '@unabandoned/mime-types@4.0.0'
