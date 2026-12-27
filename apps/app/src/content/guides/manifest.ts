@@ -24,12 +24,7 @@
  */
 
 export type GuideCategory =
-  | 'Deploy'
-  | 'Deliverability'
-  | 'Sending'
-  | 'Receiving'
-  | 'Marketing'
-  | 'Platform'
+  'Deploy' | 'Deliverability' | 'Sending' | 'Receiving' | 'Marketing' | 'Platform'
 
 export type GuideLevel = 'Beginner' | 'Intermediate' | 'Advanced'
 

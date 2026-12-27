@@ -5,11 +5,13 @@ packages:
   - "sdks/*"
   - "examples/*"
 
-onlyBuiltDependencies:
-  - "@biomejs/biome"
-  - "esbuild"
-  - "sharp"
-  - "workerd"
+allowBuilds:
+  # Only prints a request for funding.
+  core-js-pure: false
+  "@biomejs/biome": true
+  esbuild: true
+  sharp: true
+  workerd: true
 
 overrides:
   'debug': npm:@unabandoned/debug@^5.0.0

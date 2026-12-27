@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { EmptyState } from '../src/index.ts'
 
+const Icon = (props: { className?: string }) => <svg {...props} data-testid="icon" />
+
 describe('EmptyState', () => {
   it('renders the title, the one sentence and the single next action', () => {
     render(
@@ -57,7 +59,6 @@ describe('EmptyState', () => {
   })
 
   it('gives the icon no accessible name of its own', () => {
-    const Icon = (props: { className?: string }) => <svg {...props} data-testid="icon" />
     render(
       <EmptyState
         icon={Icon}

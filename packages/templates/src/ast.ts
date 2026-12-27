@@ -125,12 +125,7 @@ export interface AstLoop {
 }
 
 export type AstNode =
-  | AstText
-  | AstInterpolation
-  | AstElement
-  | AstComponent
-  | AstConditional
-  | AstLoop
+  AstText | AstInterpolation | AstElement | AstComponent | AstConditional | AstLoop
 
 export interface TemplateAst {
   version: number
@@ -405,8 +400,7 @@ export const TemplateAstSchema = z.object({
 })
 
 export type ValidateAstResult =
-  | { ok: true; ast: TemplateAst }
-  | { ok: false; errors: { path: string; message: string }[] }
+  { ok: true; ast: TemplateAst } | { ok: false; errors: { path: string; message: string }[] }
 
 /**
  * The contract point between the CLI and the server. The CLI runs this on the

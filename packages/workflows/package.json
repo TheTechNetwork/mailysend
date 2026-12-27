@@ -15,6 +15,6 @@
     "@mailysend/core": "workspace:*",
     "@mailysend/platform": "workspace:*",
     "@mailysend/segments": "workspace:*",
-    "zod": "^4.5.4"
+    "zod": "^4.6.7"
   }
 }

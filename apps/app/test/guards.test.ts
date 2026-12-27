@@ -1,8 +1,15 @@
 import { migrate } from '@mailysend/db'
 import { NodeSql } from '@mailysend/platform/node'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from '../src/server/env.ts'
 import worker from '../src/server.ts'
+
+// The page renderer needs modules that only exist in a Vite build, so a request
+// that gets past the guards is answered here instead.
+vi.mock('@tanstack/react-start/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-start/server')>()),
+  createStartHandler: () => () => new Response('rendered'),
+}))
 
 /**
  * The doors, from the outside.
@@ -77,7 +84,8 @@ describe('/app', () => {
     const response = await get('/app/logs', envFor({ MS_LANDING: 'marketing' }), {
       cookie: 'ms_demo_tour=1',
     })
-    expect(response.status).not.toBe(302)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('rendered')
   })
 
   it("ignores the tour cookie on somebody's own instance", async () => {

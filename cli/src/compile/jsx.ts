@@ -110,8 +110,7 @@ export interface CompileOptions {
 }
 
 export type CompileResult =
-  | { ok: true; ast: TemplateAst; variables: string[] }
-  | { ok: false; diagnostics: Diagnostic[] }
+  { ok: true; ast: TemplateAst; variables: string[] } | { ok: false; diagnostics: Diagnostic[] }
 
 type Scope = Map<string, (string | number)[]>
 
