@@ -9,6 +9,6 @@
     "typecheck": "node --check src/index.js"
   },
   "dependencies": {
-    "smtp-server": "^3.13.6"
+    "smtp-server": "^3.23.2"
   }
 }

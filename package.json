@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "description": "Resend-compatible email platform that runs entirely on Cloudflare Workers.",
-  "packageManager": "pnpm@10.11.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=22"
   },
@@ -28,12 +28,12 @@
     "verify:package": "node scripts/verify-package.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.0",
-    "@cloudflare/workers-types": "^5.20260908.1",
-    "@types/node": "^26.5.0",
-    "tsx": "^4.20.6",
-    "typescript": "^7.0.2",
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.130.0"
+    "wrangler": "^4.177.0"
   }
 }

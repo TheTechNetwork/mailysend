@@ -39,15 +39,7 @@ export type Literal =
   | { kind: 'duration'; duration: Duration }
 
 export type CompareOp =
-  | '='
-  | '!='
-  | '>'
-  | '>='
-  | '<'
-  | '<='
-  | 'contains'
-  | 'starts_with'
-  | 'ends_with'
+  '=' | '!=' | '>' | '>=' | '<' | '<=' | 'contains' | 'starts_with' | 'ends_with'
 
 export type EngagementEvent = 'opened' | 'clicked' | 'sent' | 'bounced'
 

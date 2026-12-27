@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@mailysend/contracts": "workspace:*",
-    "handlebars": "^4.7.9",
-    "zod": "^4.5.4"
+    "handlebars": "^4.7.10",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "mjml": "^5.0.0"

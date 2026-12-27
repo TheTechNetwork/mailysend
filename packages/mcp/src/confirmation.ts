@@ -48,8 +48,7 @@ export type RedeemFailure =
   | 'already_used'
 
 export type RedeemResult =
-  | { ok: true; claims: TokenClaims }
-  | { ok: false; reason: RedeemFailure; message: string }
+  { ok: true; claims: TokenClaims } | { ok: false; reason: RedeemFailure; message: string }
 
 /**
  * Stable JSON. Two payloads that differ only in key order are the same message,
